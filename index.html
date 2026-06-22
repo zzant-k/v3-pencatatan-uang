@@ -1,0 +1,1853 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PocketPace — Pembukuan Uang Saku</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* TEMA APPLE iOS ORIGINAL - DARK MODE */
+        :root {
+            --bg-pure-black: #000000;
+            --bg-system-grouped: #000000;
+            --bg-secondary-grouped: #1C1C1E; /* iOS Grouped Card */
+            --bg-tertiary-grouped: #2C2C2E;  /* iOS Element Card */
+            --border-apple: #3A3A3C;
+            --apple-orange: #FF9500;         /* Orange khas iOS */
+            --apple-orange-pressed: #D67D00;
+            --text-primary: #FFFFFF;
+            --text-secondary: #8E8E93;       /* iOS System Gray */
+            --text-tertiary: #48484A;
+            --system-green: #34C759;        /* iOS Green */
+            --system-red: #FF3B30;          /* iOS Red */
+            --system-blue: #0A84FF;         /* iOS Blue */
+            --font-apple: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-apple);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-pure-black);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+
+        /* Container Utama */
+        .apple-app {
+            width: 100%;
+            max-width: 600px; /* Lebar optimal mobile-first mirip layar iPhone */
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding-bottom: 100px; /* Ruang untuk tab bar bawah */
+        }
+
+        /* iOS Large Navigation Title */
+        .apple-header {
+            padding: 32px 20px 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .apple-header .date-badge {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .header-action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .apple-header h1 {
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            color: var(--text-primary);
+        }
+
+        /* iOS Standard Button */
+        .apple-btn-round {
+            background-color: var(--bg-secondary-grouped);
+            border: 1px solid var(--border-apple);
+            color: var(--apple-orange);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            transition: var(--transition-smooth);
+        }
+
+        .apple-btn-round:active {
+            transform: scale(0.92);
+            background-color: var(--bg-tertiary-grouped);
+        }
+
+        /* Segmented Control Khas iOS */
+        .segmented-control {
+            background-color: var(--bg-secondary-grouped);
+            padding: 3px;
+            border-radius: 12px;
+            display: flex;
+            margin: 8px 20px 20px 20px;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .segmented-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 10px 0;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 9px;
+            transition: var(--transition-smooth);
+        }
+
+        .segmented-btn.active {
+            background-color: #323236;
+            color: var(--text-primary);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+        }
+
+        /* Konten Halaman */
+        .tab-view {
+            display: none;
+            padding: 0 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Kartu Apple Wallet Style */
+        .apple-wallet-card {
+            background: linear-gradient(135deg, #1C1C1E 0%, #0F0F10 100%);
+            border: 1px solid var(--border-apple);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .apple-wallet-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, rgba(255,149,0,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .wallet-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+        }
+
+        .wallet-balance {
+            font-size: 32px;
+            font-weight: 800;
+            margin-top: 6px;
+            letter-spacing: -0.8px;
+            color: var(--text-primary);
+        }
+
+        .wallet-breakdown {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* Diubah menjadi 2 kolom seimbang */
+            gap: 16px;
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .breakdown-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .breakdown-title {
+            font-size: 10px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .breakdown-value {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .breakdown-value.green { color: var(--system-green); }
+        .breakdown-value.red { color: var(--system-red); }
+
+        /* Apple List Group (List baris terpadu ala Settings iPhone) */
+        .ios-list-group {
+            background: none;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .ios-list-header {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            margin-left: 16px;
+            margin-bottom: 8px;
+        }
+
+        .ios-list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background-color: var(--bg-secondary-grouped);
+            border-radius: 16px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            transition: var(--transition-smooth);
+            min-height: 72px;
+        }
+
+        .ios-list-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .ios-row-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .ios-row-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            font-size: 16px;
+        }
+
+        .ios-row-text h4 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .ios-row-text p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .ios-row-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ios-row-value {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .ios-chevron {
+            color: var(--text-tertiary);
+            font-size: 14px;
+        }
+
+        /* Empty State Premium */
+        .ios-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 24px;
+            text-align: center;
+            color: var(--text-secondary);
+            width: 100%;
+        }
+
+        .ios-empty-state i {
+            font-size: 40px;
+            color: var(--text-tertiary);
+            margin-bottom: 16px;
+        }
+
+        .ios-empty-state p {
+            font-size: 14px;
+            font-weight: 500;
+            max-width: 240px;
+            line-height: 1.5;
+        }
+
+        /* iOS Action Sheet / Bottom Sheet Modal */
+        .apple-sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 1000;
+            display: none;
+            align-items: flex-end;
+        }
+
+        .apple-sheet-overlay.active {
+            display: flex;
+        }
+
+        .apple-sheet {
+            background-color: #1C1C1E;
+            width: 100%;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            padding: 24px 20px 40px 20px;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.15, 0.85, 0.45, 1);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .apple-sheet-overlay.active .apple-sheet {
+            transform: translateY(0);
+        }
+
+        /* Handle bar di atas bottom sheet */
+        .sheet-drag-indicator {
+            width: 36px;
+            height: 5px;
+            background-color: var(--border-apple);
+            border-radius: 2.5px;
+            margin: -12px auto 20px auto;
+        }
+
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .sheet-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .sheet-close {
+            background: none;
+            border: none;
+            color: var(--apple-orange);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* iOS Form Elements */
+        .ios-input-group {
+            background-color: var(--bg-tertiary-grouped);
+            border-radius: 12px;
+            padding: 4px 16px;
+            margin-bottom: 16px;
+            border: 1px solid transparent;
+        }
+
+        .ios-input-group:focus-within {
+            border-color: var(--apple-orange);
+        }
+
+        .ios-input-group label {
+            display: block;
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-top: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .ios-field {
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 16px;
+            padding: 8px 0;
+            outline: none;
+        }
+
+        .ios-field::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .ios-select {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 100%;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 16px;
+            padding: 8px 0;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* iOS Action Button */
+        .ios-btn-action {
+            width: 100%;
+            background-color: var(--apple-orange);
+            color: #FFFFFF;
+            border: none;
+            padding: 16px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            margin-top: 10px;
+        }
+
+        .ios-btn-action:active {
+            background-color: var(--apple-orange-pressed);
+            transform: scale(0.98);
+        }
+
+        /* iOS Tab Bar Bawah */
+        .apple-tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(28, 28, 30, 0.94);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-apple);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 24px 0;
+            z-index: 900;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .tab-bar-item {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            flex: 1;
+            transition: color 0.15s ease;
+        }
+
+        .tab-bar-item.active {
+            color: var(--apple-orange);
+        }
+
+        .tab-bar-item i {
+            font-size: 21px;
+        }
+
+        /* Toast / Banner Notifikasi Atas ala iOS */
+        #ios-notification {
+            position: fixed;
+            top: -100px;
+            left: 20px;
+            right: 20px;
+            max-width: 560px;
+            margin: 0 auto;
+            background-color: rgba(28, 28, 30, 0.9);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--border-apple);
+            padding: 14px 20px;
+            border-radius: 16px;
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+        }
+
+        #ios-notification.active {
+            top: 20px;
+        }
+
+        #ios-notification i {
+            color: var(--apple-orange);
+            font-size: 18px;
+        }
+
+        #ios-notification-text {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Apple Card Panel Chart */
+        .chart-panel {
+            background-color: var(--bg-secondary-grouped);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.02);
+        }
+
+        .chart-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .chart-title-row h3 {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 160px;
+            width: 100%;
+        }
+
+        /* Input Pencarian Filter iOS style */
+        .ios-search-bar {
+            background-color: var(--bg-secondary-grouped);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            gap: 10px;
+        }
+
+        .ios-search-bar i {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .ios-search-bar input {
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text-primary);
+            font-size: 15px;
+            width: 100%;
+        }
+
+        .ios-search-bar input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        /* Custom Dropdown Filter Waktu yang Ringkas */
+        .ios-time-picker-wrapper {
+            background-color: var(--bg-secondary-grouped);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            border: 1px solid rgba(255,255,255,0.02);
+            position: relative;
+            min-width: 130px;
+        }
+
+        .ios-time-picker-wrapper select {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+            padding-right: 18px;
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+        }
+
+        .ios-time-picker-wrapper select option {
+            background-color: #1C1C1E;
+            color: var(--text-primary);
+        }
+
+        /* iOS Info Stat Box (2 Columns with dividing line) */
+        .ios-stats-box {
+            background-color: var(--bg-secondary-grouped);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            position: relative;
+        }
+
+        .ios-stats-box::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 20%;
+            bottom: 20%;
+            width: 1px;
+            background-color: var(--border-apple);
+        }
+
+        .stat-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .stat-header {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        /* iOS Custom Modal Dialog (Bukan native alert/confirm) */
+        .ios-alert-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ios-alert-box {
+            background-color: rgba(28, 28, 30, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-apple);
+            border-radius: 14px;
+            width: 280px;
+            padding: 18px 0 0 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: popIn 0.2s cubic-bezier(0.1, 0.8, 0.3, 1);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(1.1); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .ios-alert-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #FFFFFF;
+            padding: 0 16px;
+            text-align: center;
+        }
+
+        .ios-alert-message {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 4px 16px 16px 16px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .ios-alert-buttons {
+            width: 100%;
+            display: flex;
+            border-top: 0.5px solid var(--border-apple);
+        }
+
+        .ios-alert-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--apple-orange);
+            cursor: pointer;
+            text-align: center;
+            transition: background-color 0.2s;
+        }
+
+        .ios-alert-btn:active {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .ios-alert-btn.cancel {
+            font-weight: 400;
+            border-right: 0.5px solid var(--border-apple);
+            color: #8E8E93;
+        }
+
+        .ios-alert-btn.destructive {
+            color: var(--system-red);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- iOS Native Dynamic Banner Notification -->
+    <div id="ios-notification">
+        <i class="fa-solid fa-bell"></i>
+        <span id="ios-notification-text">Notifikasi Baru</span>
+    </div>
+
+    <!-- MAIN APP STRUCTURE -->
+    <div class="apple-app">
+        
+        <!-- Large Header -->
+        <header class="apple-header">
+            <span class="date-badge" id="header-date">HARI INI</span>
+            <div class="header-action-row">
+                <h1 id="header-dynamic-title">Dompet</h1>
+                <button class="apple-btn-round" onclick="openFormModal('transaction')">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ================= VIEW 1: DASHBOARD ================= -->
+        <main id="view-dashboard" class="tab-view active">
+            
+            <!-- Apple Wallet Balance Card -->
+            <div class="apple-wallet-card">
+                <span class="wallet-label">Total Saldo</span>
+                <div class="wallet-balance" id="dash-total-balance">Rp 0</div>
+                
+                <div class="wallet-breakdown">
+                    <div class="breakdown-item">
+                        <span class="breakdown-title">Masuk</span>
+                        <span class="breakdown-value green" id="dash-total-income">Rp 0</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="breakdown-title">Keluar</span>
+                        <span class="breakdown-value red" id="dash-total-expense">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analitik Chart Arus Kas -->
+            <div class="chart-panel">
+                <div class="chart-title-row">
+                    <h3>Grafik Aliran Uang</h3>
+                    <span style="font-size:12px; color:var(--text-secondary);">Minggu ini</span>
+                </div>
+                <div class="chart-box">
+                    <canvas id="appleArusKasChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Aktivitas Terakhir -->
+            <div class="ios-list-header">Transaksi Terakhir</div>
+            <div class="ios-list-group" id="dash-recent-transactions-group">
+                <!-- Dynamic list rows filled here -->
+            </div>
+
+        </main>
+
+        <!-- ================= VIEW 2: RIWAYAT TRANSAKSI ================= -->
+        <section id="view-history" class="tab-view">
+            
+            <!-- Baris Pencarian & Filter Waktu -->
+            <div class="search-time-row" style="display: flex; gap: 10px; margin-bottom: 16px;">
+                <div class="ios-search-bar" style="flex: 1;">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="history-search-input" placeholder="Cari transaksi..." oninput="filterHistoryList()">
+                </div>
+                
+                <div class="ios-time-picker-wrapper">
+                    <i class="fa-regular fa-calendar" style="color: var(--apple-orange); margin-right: 6px; font-size: 14px;"></i>
+                    <select id="history-time-select" onchange="filterHistoryByTimeSelect(this.value)">
+                        <option value="all">Semua Waktu</option>
+                        <option value="today">Hari Ini</option>
+                        <option value="3days">3 Hari Terakhir</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down" style="position: absolute; right: 12px; pointer-events: none; font-size: 10px; color: var(--text-secondary);"></i>
+                </div>
+            </div>
+
+            <!-- Filter Aliran / Jenis Transaksi (Temporarily Hidden Tabungan) -->
+            <div class="segmented-control" style="margin: 0 0 16px 0; padding: 2px;">
+                <button class="segmented-btn active" style="font-size:11px; padding:6px 0;" onclick="filterHistoryByType('expense', this)">Keluar</button>
+                <button class="segmented-btn" style="font-size:11px; padding:6px 0;" onclick="filterHistoryByType('income', this)">Masuk</button>
+            </div>
+
+            <!-- Rangkuman Hasil Filter Aktual (2 Columns Side-by-Side: Static to the Search/Time Context) -->
+            <div class="ios-stats-box">
+                <div class="stat-column">
+                    <span class="stat-header">
+                        <i class="fa-solid fa-arrow-down-long" style="color: var(--system-green);"></i>
+                        Total Masuk
+                    </span>
+                    <span class="stat-value" id="history-sum-income" style="color: var(--system-green);">Rp 0</span>
+                </div>
+                <div class="stat-column">
+                    <span class="stat-header">
+                        <i class="fa-solid fa-arrow-up-long" style="color: var(--system-red);"></i>
+                        Total Keluar
+                    </span>
+                    <span class="stat-value" id="history-sum-expense" style="color: var(--system-red);">Rp 0</span>
+                </div>
+            </div>
+
+            <div class="ios-list-header">Hasil Penelusuran</div>
+            <div class="ios-list-group" id="history-transactions-group">
+                <!-- Dynamic items -->
+            </div>
+
+        </section>
+
+        <!-- ================= VIEW 3: SETTINGS & TOOLS ================= -->
+        <section id="view-settings" class="tab-view">
+            
+            <!-- Profile Row Apple Style -->
+            <div class="ios-list-group">
+                <div class="ios-list-row" style="padding: 16px 20px;">
+                    <div class="ios-row-left">
+                        <div class="ios-row-icon" style="background-color: var(--apple-orange); width: 48px; height: 48px; border-radius: 50%;">
+                            <i class="fa-solid fa-user" style="font-size: 20px;"></i>
+                        </div>
+                        <div class="ios-row-text">
+                            <h4 id="profile-display-name">yahya</h4>
+                            <p>Pembukuan Uang Saku Aktif</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ios-list-header">Personalisasi & Nama</div>
+            <div class="ios-list-group">
+                <div class="ios-list-row" style="flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 20px;">
+                    <div class="ios-input-group" style="margin-bottom: 0;">
+                        <label>Nama Anda</label>
+                        <input type="text" id="settings-name-input" class="ios-field" placeholder="Ganti Nama">
+                    </div>
+                    <button class="ios-btn-action" style="padding: 12px; font-size:14px; margin-top:0;" onclick="saveProfileName()">Perbarui Profil</button>
+                </div>
+            </div>
+
+            <!-- Rencana & Catatan Finansial -->
+            <div class="ios-list-header">Alat & Catatan</div>
+            <div class="ios-list-group">
+                <div class="ios-list-row" onclick="openFormModal('note')" style="cursor: pointer;">
+                    <div class="ios-row-left">
+                        <div class="ios-row-icon" style="background-color: var(--system-green);">
+                            <i class="fa-solid fa-note-sticky"></i>
+                        </div>
+                        <div class="ios-row-text">
+                            <h4>Tulis Catatan Keuangan</h4>
+                            <p>Catat memo, utang, atau rencana belanja</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right ios-chevron"></i>
+                </div>
+            </div>
+
+            <!-- Notes List Group -->
+            <div class="ios-list-header">Catatan Tersimpan</div>
+            <div id="settings-notes-container" class="ios-list-group">
+                <!-- Dynamic notes -->
+            </div>
+
+            <div class="ios-list-header">Cadangan Data (Lokal)</div>
+            <div class="ios-list-group">
+                <div class="ios-list-row" onclick="exportDataToJSON()" style="cursor: pointer;">
+                    <div class="ios-row-left">
+                        <div class="ios-row-icon" style="background-color: #5856D6;">
+                            <i class="fa-solid fa-file-export"></i>
+                        </div>
+                        <div class="ios-row-text">
+                            <h4>Ekspor Data ke File JSON</h4>
+                            <p>Unduh seluruh riwayat pembukuan Anda</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right ios-chevron"></i>
+                </div>
+                
+                <div class="ios-list-row" onclick="triggerResetData()" style="cursor: pointer;">
+                    <div class="ios-row-left">
+                        <div class="ios-row-icon" style="background-color: var(--system-red);">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </div>
+                        <div class="ios-row-text">
+                            <h4 style="color: var(--system-red);">Reset Seluruh Data</h4>
+                            <p>Bersihkan semua data dari awal secara permanen</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right ios-chevron"></i>
+                </div>
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- Fixed Apple Tab Bar Bottom -->
+    <nav class="apple-tab-bar">
+        <button class="tab-bar-item active" id="btn-tab-dashboard" onclick="switchAppleTab('dashboard')">
+            <i class="fa-solid fa-wallet"></i>
+            <span>Dompet</span>
+        </button>
+        <button class="tab-bar-item" id="btn-tab-history" onclick="switchAppleTab('history')">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Riwayat</span>
+        </button>
+        <button class="tab-bar-item" id="btn-tab-settings" onclick="switchAppleTab('settings')">
+            <i class="fa-solid fa-sliders"></i>
+            <span>Pengaturan</span>
+        </button>
+    </nav>
+
+
+    <!-- ================= MODALS SECTION (APPLE BOTTOM SHEET) ================= -->
+
+    <!-- Modal Transaksi -->
+    <div id="modal-transaction" class="apple-sheet-overlay" onclick="closeSheetOnOuterClick(event, 'modal-transaction')">
+        <div class="apple-sheet">
+            <div class="sheet-drag-indicator"></div>
+            <div class="sheet-header">
+                <h3 class="sheet-title" id="transaction-modal-title">Transaksi Baru</h3>
+                <button class="sheet-close" onclick="closeSheet('modal-transaction')">Selesai</button>
+            </div>
+            <form id="form-transaction" onsubmit="saveTransactionData(event)">
+                <input type="hidden" id="field-trans-id">
+
+                <div class="ios-input-group">
+                    <label>Tipe Aliran Dana</label>
+                    <select id="field-trans-type" class="ios-select" required onchange="syncCategoriesByTipe()">
+                        <option value="expense">Pengeluaran</option>
+                        <option value="income">Pemasukan</option>
+                    </select>
+                </div>
+
+                <div class="ios-input-group">
+                    <label>Nominal Rupiah</label>
+                    <input type="number" id="field-trans-amount" class="ios-field" required placeholder="cth: 50000">
+                </div>
+
+                <div class="ios-input-group">
+                    <label>Kategori</label>
+                    <select id="field-trans-category" class="ios-select" required>
+                        <!-- Dynamic options -->
+                    </select>
+                </div>
+
+                <div class="ios-input-group">
+                    <label>Tanggal</label>
+                    <input type="date" id="field-trans-date" class="ios-field" required>
+                </div>
+
+                <div class="ios-input-group">
+                    <label>Deskripsi Pendek</label>
+                    <input type="text" id="field-trans-desc" class="ios-field" required placeholder="cth: Beli kopi susu sore">
+                </div>
+
+                <button type="submit" class="ios-btn-action">Simpan Transaksi</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Catatan Finansial -->
+    <div id="modal-note" class="apple-sheet-overlay" onclick="closeSheetOnOuterClick(event, 'modal-note')">
+        <div class="apple-sheet">
+            <div class="sheet-drag-indicator"></div>
+            <div class="sheet-header">
+                <h3 class="sheet-title">Catatan Finansial Baru</h3>
+                <button class="sheet-close" onclick="closeSheet('modal-note')">Batal</button>
+            </div>
+            <form onsubmit="saveNoteData(event)">
+                <div class="ios-input-group">
+                    <label>Judul Catatan</label>
+                    <input type="text" id="field-note-title" class="ios-field" required placeholder="cth: Rincian Utang Jajan">
+                </div>
+
+                <div class="ios-input-group">
+                    <label>Detail Catatan</label>
+                    <textarea id="field-note-content" class="ios-field" style="height: 120px; resize: none;" required placeholder="Ketik di sini..."></textarea>
+                </div>
+
+                <button type="submit" class="ios-btn-action">Simpan Catatan</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- iOS Custom Alert Overlay -->
+    <div id="ios-alert-overlay" class="ios-alert-overlay">
+        <div class="ios-alert-box">
+            <h3 class="ios-alert-title" id="custom-alert-title">Judul</h3>
+            <p class="ios-alert-message" id="custom-alert-message">Pesan disini...</p>
+            <div class="ios-alert-buttons" id="custom-alert-buttons">
+                <!-- Dynamic Buttons -->
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ================= JAVASCRIPT SYSTEM ================= -->
+    <script>
+        // DATA CADANGAN YANG DIUNGGAH DIJADIKAN DEFAULT STATE TERINTEGRASI
+        let defaultState = {
+            transactions: [
+                {
+                    "id": "trans-1782045842650",
+                    "type": "income",
+                    "amount": 200000,
+                    "category": "Uang Saku",
+                    "date": "2026-06-21",
+                    "desc": "uang saku"
+                },
+                {
+                    "id": "trans-1782045904148",
+                    "type": "expense",
+                    "amount": 16000,
+                    "category": "Makanan",
+                    "date": "2026-06-20",
+                    "desc": "yang habis harian"
+                },
+                {
+                    "id": "trans-1782045929272",
+                    "type": "expense",
+                    "amount": 12000,
+                    "category": "Makanan",
+                    "date": "2026-06-21",
+                    "desc": "makan siang"
+                },
+                {
+                    "id": "trans-1782048203869",
+                    "type": "expense",
+                    "amount": 14000,
+                    "category": "Makanan",
+                    "date": "2026-06-21",
+                    "desc": "makan malam"
+                },
+                {
+                    "id": "trans-1782048303765",
+                    "type": "income",
+                    "amount": 298000,
+                    "category": "Uang Saku",
+                    "date": "2026-06-21",
+                    "desc": "masuk"
+                },
+                {
+                    "id": "trans-1782048342659",
+                    "type": "expense",
+                    "amount": 45000,
+                    "category": "Transportasi",
+                    "date": "2026-06-21",
+                    "desc": "bensin"
+                },
+                {
+                    "id": "trans-1782048366369",
+                    "type": "expense",
+                    "amount": 95000,
+                    "category": "Transportasi",
+                    "date": "2026-06-21",
+                    "desc": "tiket kereta"
+                },
+                {
+                    "id": "trans-1782048725984",
+                    "type": "savings",
+                    "amount": 75000,
+                    "category": "Tabungan",
+                    "date": "2026-06-21",
+                    "desc": "buat nyewa alat"
+                },
+                {
+                    "id": "trans-1782056451074",
+                    "type": "income",
+                    "amount": 80000,
+                    "category": "Lainnya",
+                    "date": "2026-06-21",
+                    "desc": "nombok simaksi raka + hilmi"
+                },
+                {
+                    "id": "trans-1782113236076",
+                    "type": "expense",
+                    "amount": 8000,
+                    "category": "Makanan",
+                    "date": "2026-06-22",
+                    "desc": "minum"
+                },
+                {
+                    "id": "trans-1782113271553",
+                    "type": "expense",
+                    "amount": 13000,
+                    "category": "Makanan",
+                    "date": "2026-06-22",
+                    "desc": "katsu"
+                },
+                {
+                    "id": "trans-1782124435021",
+                    "type": "expense",
+                    "amount": 2000,
+                    "category": "Lainnya",
+                    "date": "2026-06-22",
+                    "desc": "sodakoh"
+                },
+                {
+                    "id": "trans-1782132065365",
+                    "type": "expense",
+                    "amount": 2000,
+                    "category": "Makanan",
+                    "date": "2026-06-22",
+                    "desc": "jajan"
+                }
+            ],
+            notes: [],
+            settings: {
+                username: "yahya"
+            }
+        };
+
+        let state = defaultState;
+        let dbName = "pocketpace_v3_pure";
+        let activeTab = "dashboard";
+        let chartInstance = null;
+        let currentFilterType = "expense"; // Default ke "expense" (Keluar)
+        let currentFilterTime = "all"; // Nilai default: 'all', 'today', '3days'
+
+        // Inisialisasi Aplikasi Saat Memuat Halaman
+        window.addEventListener('DOMContentLoaded', () => {
+            const cached = localStorage.getItem(dbName);
+            if (cached) {
+                try {
+                    state = JSON.parse(cached);
+                    // Pastikan default data ter-import jika data kosong di localStorage
+                    if (!state.transactions || state.transactions.length === 0) {
+                        state = defaultState;
+                        saveStateToStorage();
+                    }
+                } catch (e) {
+                    state = defaultState;
+                    saveStateToStorage();
+                }
+            } else {
+                state = defaultState;
+                saveStateToStorage();
+            }
+
+            // Atur Tanggal Hari Ini di Header (Dinonaktifkan static/hardcode, menggunakan tgl sistem cerdas)
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('header-date').textContent = new Date().toLocaleDateString('id-ID', options);
+
+            // Tampilkan Data Default
+            document.getElementById('profile-display-name').textContent = state.settings.username || "yahya";
+            document.getElementById('settings-name-input').value = state.settings.username || "";
+
+            syncCategoriesByTipe();
+            initAppleChart();
+            renderAllData();
+        });
+
+        // Simpan State ke LocalStorage
+        function saveStateToStorage() {
+            localStorage.setItem(dbName, JSON.stringify(state));
+        }
+
+        // Custom iOS-Style Confirmation Box
+        function showCustomConfirm(title, message, onConfirm, onCancel = null, isDestructive = false) {
+            const overlay = document.getElementById('ios-alert-overlay');
+            document.getElementById('custom-alert-title').textContent = title;
+            document.getElementById('custom-alert-message').textContent = message;
+
+            const btnContainer = document.getElementById('custom-alert-buttons');
+            btnContainer.innerHTML = '';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'ios-alert-btn cancel';
+            cancelBtn.textContent = 'Batal';
+            cancelBtn.onclick = () => {
+                overlay.style.display = 'none';
+                if (onCancel) onCancel();
+            };
+
+            const confirmBtn = document.createElement('button');
+            confirmBtn.className = 'ios-alert-btn' + (isDestructive ? ' destructive' : '');
+            confirmBtn.textContent = 'Hapus';
+            if (title.includes('Reset')) {
+                confirmBtn.textContent = 'Reset';
+            } else if (title.includes('Perbarui') || title.includes('Simpan')) {
+                confirmBtn.textContent = 'Ya';
+            }
+            confirmBtn.onclick = () => {
+                overlay.style.display = 'none';
+                if (onConfirm) onConfirm();
+            };
+
+            btnContainer.appendChild(cancelBtn);
+            btnContainer.appendChild(confirmBtn);
+
+            overlay.style.display = 'flex';
+        }
+
+        // Notifikasi iOS Toast Animasi Meluncur
+        function showAppleNotification(message) {
+            const notif = document.getElementById('ios-notification');
+            document.getElementById('ios-notification-text').textContent = message;
+            notif.classList.add('active');
+            setTimeout(() => {
+                notif.classList.remove('active');
+            }, 2500);
+        }
+
+        // Navigasi iOS Tab Switcher
+        function switchAppleTab(tabId, el) {
+            activeTab = tabId;
+
+            // Atur Tampilan Konten
+            document.querySelectorAll('.tab-view').forEach(view => {
+                view.classList.remove('active');
+            });
+            document.getElementById('view-' + tabId).classList.add('active');
+
+            // Atur Segmented Controls jika ditekan dari menu segmented atas
+            if (el && el.classList.contains('segmented-btn')) {
+                document.querySelectorAll('.segmented-btn').forEach(btn => btn.classList.remove('active'));
+                el.classList.add('active');
+            }
+
+            // Sinkronkan Tab Bar Bawah aktif
+            document.querySelectorAll('.tab-bar-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Atur gaya tab bar bawah yang cocok dengan tab aktif
+            const mappedTabBtn = document.getElementById('btn-tab-' + tabId);
+            if (mappedTabBtn) {
+                mappedTabBtn.classList.add('active');
+            }
+
+            // Ubah Header Judul Dinamis
+            const titles = {
+                dashboard: "Dompet",
+                history: "Arus Kas",
+                settings: "Pengaturan"
+            };
+            document.getElementById('header-dynamic-title').textContent = titles[tabId];
+
+            // Render ulang grafik setelah tab berganti
+            if (tabId === 'dashboard') {
+                setTimeout(() => {
+                    updateChartData();
+                }, 100);
+            }
+        }
+
+        // Membuka Bottom Sheet Modal
+        function openFormModal(type) {
+            const modalId = 'modal-' + type;
+            const modal = document.getElementById(modalId);
+            modal.classList.add('active');
+            
+            // Set default date hari ini ke form transaksi
+            if (type === 'transaction') {
+                document.getElementById('field-trans-date').value = new Date().toISOString().split('T')[0];
+                document.getElementById('field-trans-id').value = '';
+                document.getElementById('transaction-modal-title').textContent = 'Transaksi Baru';
+                document.getElementById('form-transaction').reset();
+                syncCategoriesByTipe();
+            }
+        }
+
+        // Menutup Bottom Sheet Modal
+        function closeSheet(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function closeSheetOnOuterClick(event, id) {
+            if (event.target.id === id) {
+                closeSheet(id);
+            }
+        }
+
+        // Format Angka ke Rupiah
+        function formatRupiah(num) {
+            return 'Rp ' + parseInt(num || 0).toLocaleString('id-ID');
+        }
+
+        // Menyelaraskan Pilihan Kategori Berdasarkan Jenis Transaksi
+        function syncCategoriesByTipe() {
+            const type = document.getElementById('field-trans-type').value;
+            const catSelect = document.getElementById('field-trans-category');
+            if (!catSelect) return;
+            catSelect.innerHTML = '';
+
+            let list = [];
+            if (type === 'expense') {
+                list = ["Makanan", "Transportasi", "Hiburan", "Belanja", "Pendidikan", "Lainnya"];
+            } else {
+                list = ["Uang Saku", "Gaji", "Bonus", "Lainnya"];
+            }
+
+            list.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                catSelect.appendChild(opt);
+            });
+        }
+
+
+        // ================= RENDERING LOGICS =================
+
+        function renderAllData() {
+            // Kalkulasi Total Global (Tetap hitung 'savings' agar saldo akhir akurat secara matematis)
+            let inTotal = 0;
+            let outTotal = 0;
+            let saveTotal = 0;
+
+            if (state.transactions) {
+                state.transactions.forEach(t => {
+                    const val = parseFloat(t.amount);
+                    if (t.type === 'income') inTotal += val;
+                    else if (t.type === 'expense') outTotal += val;
+                    else if (t.type === 'savings') saveTotal += val;
+                });
+            }
+
+            // Total saldo memperhitungkan dana yang dialokasikan ke tabungan (jika ada data lama)
+            const activeBalance = inTotal - outTotal - saveTotal;
+
+            // Render Wallet Cards
+            document.getElementById('dash-total-balance').textContent = formatRupiah(activeBalance);
+            document.getElementById('dash-total-income').textContent = formatRupiah(inTotal);
+            document.getElementById('dash-total-expense').textContent = formatRupiah(outTotal);
+
+            // Render Bagian List
+            renderDashboardRecentTransactions();
+            renderSettingsNotes();
+            
+            // Sinkronkan Halaman Riwayat & Grafik
+            filterHistoryList();
+            updateChartData();
+        }
+
+        // 1. Aktivitas Transaksi Terakhir di Dashboard (Maksimal 3 item teratas)
+        function renderDashboardRecentTransactions() {
+            const container = document.getElementById('dash-recent-transactions-group');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const sorted = [...(state.transactions || [])].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
+
+            if (sorted.length === 0) {
+                container.innerHTML = `
+                    <div class="ios-empty-state">
+                        <i class="fa-solid fa-receipt"></i>
+                        <p>Belum ada transaksi dimasukkan. Tekan tanda tambah di kanan atas untuk mulai mengisi.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            sorted.forEach(t => {
+                const dateText = new Date(t.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                let sign = t.type === 'income' ? '+' : '-';
+                let iconColor = 'var(--system-green)';
+                let icon = 'fa-arrow-down-long';
+
+                if (t.type === 'expense') {
+                    iconColor = 'var(--system-red)';
+                    icon = 'fa-arrow-up-long';
+                } else if (t.type === 'savings') {
+                    iconColor = 'var(--system-blue)';
+                    icon = 'fa-piggy-bank';
+                }
+
+                const row = document.createElement('div');
+                row.className = 'ios-list-row';
+                row.innerHTML = `
+                    <div class="ios-row-left">
+                        <div class="ios-row-icon" style="background-color: ${iconColor};">
+                            <i class="fa-solid ${icon}"></i>
+                        </div>
+                        <div class="ios-row-text">
+                            <h4>${t.desc}</h4>
+                            <p>${dateText} • ${t.category}</p>
+                        </div>
+                    </div>
+                    <div class="ios-row-right">
+                        <span class="ios-row-value" style="color: ${t.type === 'income' ? 'var(--system-green)' : 'var(--text-primary)'}">${sign} ${formatRupiah(t.amount)}</span>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // 2. Catatan Finansial di Pengaturan
+        function renderSettingsNotes() {
+            const container = document.getElementById('settings-notes-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (!state.notes || state.notes.length === 0) {
+                container.innerHTML = `
+                    <div class="ios-empty-state" style="padding: 24px 12px;">
+                        <p style="font-size: 12px;">Tidak ada memo finansial tersimpan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            state.notes.forEach(n => {
+                const dateText = new Date(n.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+                const card = document.createElement('div');
+                card.className = 'ios-list-row';
+                card.style.flexDirection = 'column';
+                card.style.alignItems = 'stretch';
+                card.style.gap = '8px';
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:700; font-size:14px; color:var(--text-primary);">${n.title}</span>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="font-size:11px; color:var(--text-secondary);">${dateText}</span>
+                            <button onclick="deleteNoteData('${n.id}')" style="background:none; border:none; color:var(--system-red); cursor:pointer; font-size:13px;"><i class="fa-regular fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                    <p style="font-size:12px; color:var(--text-secondary); line-height:1.5; white-space:pre-wrap;">${n.content}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+
+        // ================= ACTION SUBMITS =================
+
+        // 1. Submit Transaksi Baru / Edit
+        function saveTransactionData(e) {
+            e.preventDefault();
+            const id = document.getElementById('field-trans-id').value;
+            const type = document.getElementById('field-trans-type').value;
+            const amount = parseFloat(document.getElementById('field-trans-amount').value);
+            const category = document.getElementById('field-trans-category').value;
+            const date = document.getElementById('field-trans-date').value;
+            const desc = document.getElementById('field-trans-desc').value;
+
+            if (id) {
+                const idx = state.transactions.findIndex(t => t.id === id);
+                if (idx !== -1) {
+                    state.transactions[idx] = { id, type, amount, category, date, desc };
+                    showAppleNotification('Transaksi berhasil diperbarui.');
+                }
+            } else {
+                const newId = 'trans-' + Date.now();
+                if (!state.transactions) state.transactions = [];
+                state.transactions.push({ id: newId, type, amount, category, date, desc });
+                showAppleNotification('Transaksi berhasil dicatat.');
+            }
+
+            saveStateToStorage();
+            closeSheet('modal-transaction');
+            renderAllData();
+        }
+
+        function triggerEditTransaction(id) {
+            const t = state.transactions.find(item => item.id === id);
+            if (!t) return;
+
+            document.getElementById('field-trans-id').value = t.id;
+            document.getElementById('field-trans-type').value = t.type === 'savings' ? 'expense' : t.type; // Proteksi tipe tabungan
+            syncCategoriesByTipe(); // Selaraskan dropdown list kategori
+            document.getElementById('field-trans-amount').value = t.amount;
+            document.getElementById('field-trans-category').value = t.category;
+            document.getElementById('field-trans-date').value = t.date;
+            document.getElementById('field-trans-desc').value = t.desc;
+
+            document.getElementById('transaction-modal-title').textContent = 'Edit Transaksi';
+            openFormModal('transaction');
+        }
+
+        function triggerDeleteTransaction(id) {
+            showCustomConfirm(
+                'Hapus Transaksi',
+                'Hapus transaksi ini secara permanen dari sistem?',
+                () => {
+                    state.transactions = state.transactions.filter(t => t.id !== id);
+                    saveStateToStorage();
+                    showAppleNotification('Transaksi telah dihapus.');
+                    renderAllData();
+                },
+                null,
+                true
+            );
+        }
+
+        // 2. Submit Catatan Baru
+        function saveNoteData(e) {
+            e.preventDefault();
+            const title = document.getElementById('field-note-title').value;
+            const content = document.getElementById('field-note-content').value;
+
+            const newId = 'note-' + Date.now();
+            if (!state.notes) state.notes = [];
+            state.notes.push({
+                id: newId,
+                date: new Date().toISOString().split('T')[0],
+                title,
+                content
+            });
+
+            saveStateToStorage();
+            closeSheet('modal-note');
+            showAppleNotification('Catatan finansial disimpan.');
+            renderAllData();
+        }
+
+        function deleteNoteData(id) {
+            showCustomConfirm(
+                'Hapus Catatan',
+                'Hapus catatan ini secara permanen?',
+                () => {
+                    state.notes = state.notes.filter(n => n.id !== id);
+                    saveStateToStorage();
+                    showAppleNotification('Catatan telah dihapus.');
+                    renderAllData();
+                },
+                null,
+                true
+            );
+        }
+
+
+        // ================= RIWAYAT FILTERING & TAB MANAGEMENT =================
+
+        // Filter Berdasarkan Rentang Waktu Dropdown
+        function filterHistoryByTimeSelect(val) {
+            currentFilterTime = val;
+            filterHistoryList();
+        }
+
+        // Filter Berdasarkan Aliran / Jenis Transaksi
+        function filterHistoryByType(type, el) {
+            currentFilterType = type;
+            if (el) {
+                el.parentElement.querySelectorAll('.segmented-btn').forEach(btn => btn.classList.remove('active'));
+                el.classList.add('active');
+            }
+            filterHistoryList();
+        }
+
+        // Fungsi Filter Utama List & Rangkuman Statistik Sesuai Waktu & Hasil Pencarian
+        function filterHistoryList() {
+            const query = document.getElementById('history-search-input').value.toLowerCase();
+            const container = document.getElementById('history-transactions-group');
+            if (!container) return;
+            container.innerHTML = '';
+
+            // Definisi Tanggal Hari Ini dan Tanggal Batas
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const todayStr = today.toISOString().split('T')[0];
+
+            // 1. FILTER PERTAMA: Dapatkan data transaksi HANYA berdasarkan Waktu & Pencarian (TANPA filter tipe Masuk/Keluar)
+            let timeAndSearchFiltered = (state.transactions || []).filter(t => {
+                // Filter Pencarian
+                const matchSearch = t.desc.toLowerCase().includes(query) || t.category.toLowerCase().includes(query);
+                if (!matchSearch) return false;
+
+                // Filter Rentang Waktu
+                if (currentFilterTime === 'today') {
+                    return t.date === todayStr;
+                } else if (currentFilterTime === '3days') {
+                    const transDate = new Date(t.date + 'T00:00:00');
+                    transDate.setHours(0,0,0,0);
+                    
+                    const diffTime = today - transDate;
+                    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                    return diffDays >= 0 && diffDays < 3;
+                }
+
+                return true; // 'all' (Semua Waktu)
+            });
+
+            // 2. Kalkulasi Akumulasi Total Masuk & Keluar HANYA dari data yang lolos filter waktu & pencarian
+            let totalIncomeForSelectedContext = 0;
+            let totalExpenseForSelectedContext = 0;
+
+            timeAndSearchFiltered.forEach(t => {
+                const amountVal = parseFloat(t.amount || 0);
+                if (t.type === 'income') {
+                    totalIncomeForSelectedContext += amountVal;
+                } else if (t.type === 'expense') {
+                    totalExpenseForSelectedContext += amountVal;
+                }
+            });
+
+            // 3. Masukkan total ini ke 2 box stat di atas (Nilai ini tetap tenang dan TIDAK berubah saat tab di-klik)
+            document.getElementById('history-sum-income').textContent = formatRupiah(totalIncomeForSelectedContext);
+            document.getElementById('history-sum-expense').textContent = formatRupiah(totalExpenseForSelectedContext);
+
+            // 4. FILTER KEDUA: Sekarang, filter data lebih lanjut HANYA untuk menampilkan baris daftar ("Hasil Penelusuran") sesuai Tipe Aktif
+            let finalFilteredList = timeAndSearchFiltered.filter(t => t.type === currentFilterType);
+
+            // Urutkan riwayat dari tanggal terbaru
+            finalFilteredList.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            if (finalFilteredList.length === 0) {
+                container.innerHTML = `
+                    <div class="ios-empty-state">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <p>Tidak ada transaksi ditemukan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            finalFilteredList.forEach(t => {
+                const dateText = new Date(t.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                let sign = t.type === 'income' ? '+' : '-';
+                let iconColor = 'var(--system-green)';
+                let icon = 'fa-arrow-down-long';
+
+                if (t.type === 'expense') {
+                    iconColor = 'var(--system-red)';
+                    icon = 'fa-arrow-up-long';
+                }
+
+                const row = document.createElement('div');
+                row.className = 'ios-list-row';
+                row.innerHTML = `
+                    <div class="ios-row-left">
+                        <div class="ios-row-icon" style="background-color: ${iconColor};">
+                            <i class="fa-solid ${icon}"></i>
+                        </div>
+                        <div class="ios-row-text">
+                            <h4>${t.desc}</h4>
+                            <p>${dateText} • ${t.category}</p>
+                        </div>
+                    </div>
+                    <div class="ios-row-right">
+                        <div style="text-align: right; margin-right: 8px;">
+                            <span class="ios-row-value" style="color: ${t.type === 'income' ? 'var(--system-green)' : 'var(--text-primary)'}">${sign} ${formatRupiah(t.amount)}</span>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button onclick="triggerEditTransaction('${t.id}')" style="background:none; border:none; color:var(--apple-orange); cursor:pointer;"><i class="fa-regular fa-pen-to-square"></i></button>
+                            <button onclick="triggerDeleteTransaction('${t.id}')" style="background:none; border:none; color:var(--system-red); cursor:pointer;"><i class="fa-regular fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+
+        // ================= PROFIL & SETTINGS UTILS =================
+
+        // Edit Nama Pengguna
+        function saveProfileName() {
+            const input = document.getElementById('settings-name-input').value;
+            if (input.trim()) {
+                state.settings.username = input.trim();
+                saveStateToStorage();
+                document.getElementById('profile-display-name').textContent = input.trim();
+                showAppleNotification('Nama profil berhasil disimpan.');
+            }
+        }
+
+        // Hapus Seluruh Database
+        function triggerResetData() {
+            showCustomConfirm(
+                'Reset Seluruh Data',
+                'Anda yakin ingin mereset seluruh data pembukuan di aplikasi ini secara permanen? Data yang hilang tidak dapat dikembalikan.',
+                () => {
+                    localStorage.removeItem(dbName);
+                    state = {
+                        transactions: [],
+                        notes: [],
+                        settings: {
+                            username: "yahya"
+                        }
+                    };
+                    saveStateToStorage();
+                    showAppleNotification('Database dibersihkan.');
+                    setTimeout(() => {
+                        location.reload();
+                    }, 800);
+                },
+                null,
+                true
+            );
+        }
+
+        // Ekspor ke format JSON lokal
+        function exportDataToJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `pocketpace_apple_backups_${Date.now()}.json`);
+            dlAnchor.click();
+            showAppleNotification('File backup JSON diunduh.');
+        }
+
+
+        // ================= NATIVE CHART ENGINE (CHART.JS) =================
+
+        function initAppleChart() {
+            const ctx = document.getElementById('appleArusKasChart').getContext('2d');
+            
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Masuk',
+                            borderColor: '#34C759',
+                            backgroundColor: 'rgba(52, 199, 89, 0.08)',
+                            data: [],
+                            tension: 0.35,
+                            fill: true,
+                            borderWidth: 3,
+                            pointRadius: 0,
+                            pointHitRadius: 20
+                        },
+                        {
+                            label: 'Keluar',
+                            borderColor: '#FF3B30',
+                            backgroundColor: 'rgba(255, 59, 48, 0.08)',
+                            data: [],
+                            tension: 0.35,
+                            fill: true,
+                            borderWidth: 3,
+                            pointRadius: 0,
+                            pointHitRadius: 20
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#8E8E93', font: { size: 10, family: 'sans-serif' } }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                            ticks: { color: '#8E8E93', font: { size: 10, family: 'sans-serif' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartData() {
+            if (!chartInstance) return;
+
+            // Dapatkan range 7 hari ke belakang untuk chart mingguan
+            const daysRange = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                daysRange.push(d.toISOString().split('T')[0]);
+            }
+
+            const xLabels = daysRange.map(dStr => {
+                const parts = dStr.split('-');
+                return `${parts[2]}/${parts[1]}`; // format DD/MM
+            });
+
+            const incomeDataPoints = Array(7).fill(0);
+            const expenseDataPoints = Array(7).fill(0);
+
+            if (state.transactions) {
+                state.transactions.forEach(t => {
+                    const idx = daysRange.indexOf(t.date);
+                    if (idx !== -1) {
+                        if (t.type === 'income') {
+                            incomeDataPoints[idx] += parseFloat(t.amount);
+                        } else if (t.type === 'expense') {
+                            expenseDataPoints[idx] += parseFloat(t.amount);
+                        }
+                    }
+                });
+            }
+
+            chartInstance.data.labels = xLabels;
+            chartInstance.data.datasets[0].data = incomeDataPoints;
+            chartInstance.data.datasets[1].data = expenseDataPoints;
+            chartInstance.update();
+        }
+
+    </script>
+</body>
+</html>
